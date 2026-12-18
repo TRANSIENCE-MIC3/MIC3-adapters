@@ -47,6 +47,10 @@ inputs:
     path: scenario_data/scenario_data_open_prom.csv
     in_repo: false
     existing_code: "Notebook 1 currently builds it from scenario_data_open_prom_init.csv; an OPEN-PROM -> LCA adapter exists and is to be added to this repository"
+    older_mapping:
+      repo: tomterlouw/lca_transience
+      path: configuration_file/config_open_prom.yaml
+      note: "Older version of the OPEN-PROM -> LCA mapping (premise custom-scenario config); compare with the adapter's mapping when it is added"
 
 files_in_repo:
   - {path: 0_convert_FORECAST_steel_to_IAMC.py, in_repo: true}
