@@ -7,7 +7,10 @@ that the columns the contract lists are present in the header.
 Entries checked:
   - any mapping with `path` (or `check_path`) and `in_repo: true`; the repository is the entry's `repo`
     key if present, otherwise the contract's `source.repo`
-  - any mapping with `repo` and `path`/`then`/`config` keys whose repo is cloned locally (existing code)
+  - any mapping with `repo` and `path`/`then`/`config`/`reader` keys whose repo is cloned locally (existing code)
+
+Entries whose `repo` is this repository (TRANSIENCE-MIC3/MIC3-adapters, e.g. scripts in original_links/) are
+checked against this working tree, not against a clone under --repos.
 
 Usage:
     python tools/check_contracts.py [--repos model-repos] [--contracts contracts] [--pins]
@@ -25,10 +28,14 @@ from pathlib import Path
 
 import yaml
 
-FILE_KEYS = ("path", "then", "config", "mapping", "mapping_file")
+FILE_KEYS = ("path", "then", "config", "mapping", "mapping_file", "reader")
+SELF_REPO = "TRANSIENCE-MIC3/MIC3-adapters"
+SELF_ROOT = Path(__file__).resolve().parent.parent
 
 
 def clone_dir(repos: Path, repo: str) -> Path:
+    if repo.lower() == SELF_REPO.lower():
+        return SELF_ROOT
     return repos / repo.split("/")[-1]
 
 
