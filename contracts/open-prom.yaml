@@ -95,7 +95,7 @@ feedback_links:
     reporting_template:
       repo: TRANSIENCE-MIC3/MIC3-adapters
       in_repo: true
-      path: original_links/open-prom/IAMC-Template-Industrial-Models-for-OPEN-PROM.xlsx
+      path: linking_scripts/open-prom/IAMC-Template-Industrial-Models-for-OPEN-PROM.xlsx
       sheet: VariablesRequestedByOPEN-PROM
       status: "Requested format. FORECAST-Sites follows it (transience branch), ITOM does not yet. The mapping sheets are a draft under review"
       columns_requested: [Model, Scenario, Region, Variable, Unit, "<years>"]

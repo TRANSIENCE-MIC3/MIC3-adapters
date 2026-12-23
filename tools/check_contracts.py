@@ -9,7 +9,7 @@ Entries checked:
     key if present, otherwise the contract's `source.repo`
   - any mapping with `repo` and `path`/`then`/`config`/`reader` keys whose repo is cloned locally (existing code)
 
-Entries whose `repo` is this repository (TRANSIENCE-MIC3/MIC3-adapters, e.g. scripts in original_links/) are
+Entries whose `repo` is this repository (TRANSIENCE-MIC3/MIC3-adapters, e.g. scripts in linking_scripts/) are
 checked against this working tree, not against a clone under --repos.
 
 A `clone` key next to `repo` names the folder under --repos (the `name` column of repo_pins.csv). It is needed

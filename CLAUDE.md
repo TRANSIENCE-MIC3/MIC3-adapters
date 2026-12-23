@@ -20,7 +20,7 @@ Open questions to the modelling teams go in `internal_docs/team_questions.md`, n
   not active in the baseline. Their code is on unmerged branches with their own pins (`*-industry-link`).
 - `scenario_assumption_database/` – common scenario assumptions (D7.4 database): carbon price values, and
   pointers to SSP2 for GDP and population.
-- `original_links/<model>/` – the modelling teams' original linking scripts, copied here until they are
+- `linking_scripts/<model>/` – the modelling teams' original linking scripts, copied here until they are
   published in the team's own repo (with `PROVENANCE.md`); removed once the team publishes them.
 - `run_configs/<model>/<version>/` – configuration files used for MIC3 model runs (e.g. FORECAST-Sites
   `simulation_options` TOML files), copied unchanged from the run outputs; see `run_configs/README.md`.
