@@ -3,7 +3,8 @@ transience-eu-mfa,wupperinst/transience-eu-mfa,main,80aac47bfe491725684893379ad9
 remind-mfa,pik-piam/remind-mfa,transience,5bdc1beb8a46bc1dac6875e6300db2b939bf37d7,2026-11-09,
 forecast-sites,fraunhofer-isi/forecast-sites,main,086465639d71b2abab26162b5f4869065d73f857,2026-11-09,
 itom,wupperinst/itom,main,40f08ba52a2189f2fa62bd9f252090e1acbb9564,2026-01-13,
-lca_transience,tomterlouw/lca_transience,main,4bfea0bd6c08d469f95b6b662d05c61e2943a12b,2026-11-07,
+lca_transience,Laboratory-for-Energy-Systems-Analysis/lca_transience,main,cfdb3e92a740788add0e27ff3113d9e3f85bdd9e,2026-12-17,
+premise,polca/premise,master,ea1acc73f4ec3ed807b71625376fb5f5ac596492,2026-12-18,/*;!/*/;/premise/iam_variables_mapping/
 OPEN-GEM,e3modelling/OPEN-GEM,main,2aeeec3bb5702cf30f68da302338f5aae135dfea,2026-10-15,
 OPEN-PROM,e3modelling/OPEN-PROM,main,ab006244a693fc4289f3479bfc0c9aa126d3de91,2026-10-12,
 TRANSIENCE_MIC3-ITOM_Interface,wupperinst/TRANSIENCE_MIC3-ITOM_Interface,master,94c2ff7693f44463c0b49dfdf611b9a9774ec454,2026-11-05,

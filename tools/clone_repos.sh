@@ -53,6 +53,9 @@ while IFS=, read -r name repo branch commit date sparse; do
   if [[ ! -d "$dir/.git" ]]; then
     git init -q "$dir"
     git -C "$dir" remote add origin "https://github.com/$repo.git"
+  else
+    # Follow repo_pins.csv if a repository has moved to another owner
+    git -C "$dir" remote set-url origin "https://github.com/$repo.git"
   fi
 
   if [[ -n "$sparse" && $full -eq 0 ]]; then

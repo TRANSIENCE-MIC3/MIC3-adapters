@@ -23,7 +23,8 @@ run:
 inputs:
   - link: B01
     from: open-gem
-    description: Sector activity imActv(YTIME, allCy, DSBS), billion US$2015 for main sectors
+    description: "Sector activity imActv(YTIME, allCy, DSBS), billion US$2015 for main sectors; household consumption; bunkers from transport exports"
+    d73_difference: "D7.3 Table 1 also lists GDP and Population from OPEN-GEM; mrprom takes both from the OECD SSP2 data (calcIGDP.R, calcPOP.R), which agrees with the assumptions database instead"
     path: iActvOPGEM.csvr (generated input)
     in_repo: false
     existing_code:
@@ -61,14 +62,16 @@ outputs:
       PricesIndustry: "Price|Final Energy|Industry|<sector>|<carrier>, k$2015/toe"
       FinalEnergyBiomass: "Final Energy|Industry|<sector>|Biomass and Waste, Mtoe"
       AllOutputs: "full report in IAMC wide format (about 63,000 rows); the other sheets are subsets of it"
-      CarbonPrices: "separate file; Price|Carbon, US$2015/tn CO2, 13 regions incl. EU and GBR, 2010-2050"
+      CarbonPrices: "separate file, now in scenario_assumption_database/related_data/ (the source to use); Price|Carbon, US$2015/tn CO2, 13 regions incl. EU and GBR, 2010-2050"
     columns: [Model, Scenario, Region, Variable, Unit, "<years>"]
     dimensions: {Model: ["OPEN-PROM 2.2"], Scenario: [NPI], Region: "EU countries ISO-3, non-EU REMIND-style macro-regions"}
     note: "Price|Carbon is reported per country and is identical for all EU27 countries; the CarbonPrices EU row equals it"
 
 open_questions:
+  - "GDP and Population: from OPEN-GEM (D7.3 Table 1) or SSP2 (mrprom, assumptions database)?"
+  - "Re-export the baseline with a newer postprom, so it contains the variables the premise mapping needs"
   - "Which task_id and flags define the MIC3 baseline (with OPENGEM=on)?"
-  - "Use AllOutputs (or the postprom .mif) as the single exchange file for prices, biomass, vehicles and the EU carbon price?"
+  - "Use AllOutputs (or the postprom .mif) as the single exchange file for prices, biomass and vehicles?"
   - "Move the iActvOPGEM.csvr block into its own function, so it can run without the full input generation?"
   - "Baseline scenario name (NPI) and flags (OPENGEM=on)"
   - "Can real-data input generation run in a container, or is a pre-generated input folder shipped?"

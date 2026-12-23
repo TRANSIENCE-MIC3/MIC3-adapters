@@ -8,7 +8,7 @@ source:
 platform_image: "MIC3-API integrations/forecast_sites (same commit; sets automatic_output_directory = false, fixed_output_directory = /opt/forecast-sites/output)"
 dependencies:
   - "No licensed software. The EU steel input dataset (transience_steel) is not in the public repository; the public repo ships only the Port of Rotterdam case (resources/input/por)"
-  - "World Steel Association production statistics by country and route (2023, 2025) for the EU-MFA coupling; not in the repository, licence to confirm"
+  - "World Steel Association production statistics by country and route (2023, 2025) for the EU-MFA coupling; received, kept local until the licence is confirmed"
 
 run:
   command: ["python", "src/main.py"]
@@ -37,7 +37,7 @@ lookup_tables:
 inputs:
   - link: B07
     from: eu-mfa
-    description: "Steel production mandates per production unit. Country and route split from World Steel 2023/2025 (BOF = primary, product 121; EAF = secondary, product 123); after 2025 the 2025 country values are scaled with the growth of EU-MFA sysenv__steel_product_market (total) and waste_management__available_scrap_sysenv (secondary), primary = remainder, country shares fixed at 2025; distributed over production units by installed capacity, excess over capacity built by the model"
+    description: "Steel production mandates per production unit. Country and route split from World Steel 2023/2025 (BOF = primary, product 121; EAF = secondary, product 123); after 2025 the 2025 country values are scaled with the growth of EU-MFA sysenv__steel_product_market (total) and waste_management__available_scrap_sysenv (secondary), primary = remainder, country shares fixed at 2025; distributed over production units by installed capacity, excess over capacity built by the model. Norway, Switzerland, Latvia: capacity x average utilisation of the other countries (D7.3 section 3.1.8)"
     path: resources/input/<case>/production_unit_product_mapping_in_t.csv
     check_path: resources/input/por/production_unit_product_mapping_in_t.csv
     in_repo: true
@@ -84,7 +84,8 @@ inputs:
       path: original_links/forecast-sites/couple_openprom_prices.py
   - link: B10
     from: open-prom
-    description: CO2 price (from OPEN-PROM for now)
+    description: "CO2 price, from the scenario assumptions database (values are OPEN-PROM output)"
+    source_file: {repo: TRANSIENCE-MIC3/MIC3-adapters, path: scenario_assumption_database/related_data/CarbonPrices.xlsx, in_repo: true, sheet: CarbonPrices, columns: [Region, Variable, "2025", "2050"]}
     path: resources/input/<case>/co2_cost_in_euro_per_t_co2.csv
     check_path: resources/input/por/co2_cost_in_euro_per_t_co2.csv
     in_repo: true
@@ -114,10 +115,9 @@ outputs:
 
 open_questions:
   - "Publish the steel coupling scripts (input/transience_coupling) and the EU steel dataset in the public repository; until then the scripts are kept in original_links/forecast-sites"
-  - "Provide couple_remind_production_targets.py and the World Steel statistics file (with licence)"
-  - "Norway, Switzerland, Latvia: keep existing mandates (modellers' description) or capacity x average utilisation of the other countries (script, D7.3)?"
+  - "Provide couple_remind_production_targets.py; confirm the licence of the World Steel statistics file"
   - "Steel settings for couple_openprom_prices.py (sector, carrier ids, regions, scenario) and the carbon-price coupling"
-  - "Price method: direct conversion to EUR2015 (script) or relative change vs base year (D7.3 Table 20); target currency year"
+  - "Price method: direct conversion to EUR2015 (script) or relative change vs a base year; D7.3 no longer states the method, currency or base year"
   - "Code that writes steel_production.xlsx and the other steel_*.xlsx exports"
   - "Publish input/run_steel_config.py (pre-run step that builds the mandates)"
   - "Source and licence of the plant-level data (companies, sites, coordinates)"

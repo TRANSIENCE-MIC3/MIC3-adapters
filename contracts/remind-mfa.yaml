@@ -31,7 +31,7 @@ inputs:
       style: argparse CLI; paths relative to repo root
   - link: B03
     from: open-gem
-    description: OPEN-GEM trade ratios (IMPORTS/DEMAND, EXPORTS/DEMAND for manufactured products; IMPORTS/PROD, EXPORTS/PROD for scrap), interpolated to annual values
+    description: OPEN-GEM trade ratios (IMPORTS/DEMAND, EXPORTS/DEMAND for manufactured products; IMPORTS/PROD, EXPORTS/PROD for scrap, although D7.3 describes demand ratios for both), interpolated to annual values
     target_path: data_in/legacy/transience/<scenario>/*.cs4r
     source_path: data_in/legacy/transience_input/ (OPEN-GEM Excel, header row 2; sector_mapping_OPEN_GEM.xlsx)
     in_repo: false
