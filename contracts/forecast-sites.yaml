@@ -2,24 +2,28 @@ model: forecast-sites
 display_name: FORECAST-Sites
 source:
   repo: fraunhofer-isi/forecast-sites
-  branch: main
-  commit: 086465639d71b2abab26162b5f4869065d73f857
-  date: 2026-11-09
-platform_image: "MIC3-API integrations/forecast_sites (same commit; sets automatic_output_directory = false, fixed_output_directory = /opt/forecast-sites/output)"
+  branch: transience     # project branch with dataset, IAMC exports and coupling scripts; main has only the model
+  commit: 0db9031873220e2b44bf4d4d68c32c54e67d348b
+  date: 2026-12-16
+platform_image: "MIC3-API integrations/forecast_sites (still built from main at 0864656, before the transience branch; to be rebuilt from the pinned commit. The Dockerfile copies the whole repository, so the new image will contain the restricted dataset and must stay private; sets automatic_output_directory = false, fixed_output_directory = /opt/forecast-sites/output)"
 dependencies:
-  - "No licensed software. The EU steel input dataset (transience_steel) is not in the public repository; the public repo ships only the Port of Rotterdam case (resources/input/por)"
-  - "World Steel Association production statistics by country and route (2023, 2025) for the EU-MFA coupling; received, kept local until the licence is confirmed"
+  - "No licensed software. Python 3.14; pyspellchecker is needed at run time although it is only listed as a development package"
+  - "Dataset combined_transience_8sector: restricted licence (LICENSES/LicenseRef-Transience-Data.txt), not covered by the AGPL. Use only for work in the TRANSIENCE project, no redistribution outside it, cite it in publications. Use in MIC3 is agreed for the duration of the project. Do not copy it into this repository or a public image"
 
 run:
   command: ["python", "src/main.py"]
   working_directory: .
   config_file: src/simulation_options.toml
-  config_keys: [start_year, interim_year, end_year, year_increment, id_scenario, region_ids, id_product_filter, input_mode, csv_input_directory, database_path, optimization_type, automatic_output_directory, fixed_output_directory]
+  config_keys: [start_year, interim_year, end_year, year_increment, scenario_ids, region_ids, id_product_filter, input_mode, csv_input_directory, database_path, optimization_type, automatic_output_directory, fixed_output_directory]
   input_location: "csv_input_directory (CSV mode, imported into database_path) or database_path (SQLITE mode)"
   output_location: "fixed_output_directory (platform) / rolling or automatic output directory (default)"
-  baseline_settings: "steel dataset transience_steel; scenarios 1 = low CO2, 2 = high CO2; 2025-2050 by 5 years, interim year 2040; optimization_type REGION_MULTI_PERIOD; 24 regions"
+  dataset: "resources/input/combined_transience_8sector: 8 sectors, 812 production units, 34 countries (29 with production units), 2015-2050, one scenario"
+  region_note: "The run stops at a country without plants for the chosen products. The dataset README lists 29 countries for runs of all sectors; for steel only (id_product_filter [121, 123]) use the 24 countries of the base-run configuration"
+  test_run: "2026-12-23, steel only, 24 countries, both couplings applied: 13 minutes on a laptop, next to a second run; 101.0 Mt primary (all BF-BOF) and 66.0 Mt secondary steel in 2050. November base run, low CO2: 104.9 Mt primary, of which 3.6 Mt DRI, and 67.6 Mt secondary"
+  baseline_scenario: "Scenario 1 of the dataset (one CO2 price path, OPEN-PROM NPI); with OPEN-PROM prices, the scenario that couple.py creates from it"
+  baseline_settings: "Earlier run, November 2026 base run: steel dataset transience_steel; scenarios 1 = low CO2, 2 = high CO2; 2025-2050 by 5 years, interim year 2040; optimization_type REGION_MULTI_PERIOD; 24 regions"
   baseline_config: run_configs/forecast-sites/v1.3/simulation_options_steel_forward_2025_2050.toml (MIC3-adapters)
-  pre_run_step: "python input/run_steel_config.py <toml> --mandates (builds the production mandates; development version, not yet public)"
+  pre_run_step: "scripts/couple.py steel-eumfa, then openprom-prices on its output (see inputs). Each step writes a new dataset folder and never changes the input"
 
 system_boundaries:
   scope: "Direct (Scope 1) plant emissions only"
@@ -29,17 +33,16 @@ system_boundaries:
   excluded: "Rolling mills and minor by-products such as slag"
 
 lookup_tables:
-  - {path: resources/input/por/id_energy_carrier.csv, in_repo: true, format: csv, columns: [id, name], note: "carrier ids are dataset-specific: in transience_steel 1 Electricity, 3 Hard coal, 4 Coke, 5 Lignite, 6 Natural Gas, 12 Biomass solid; in por 4 Natural gas, 7 Biomass, 15 H2"}
-  - {path: resources/input/por/id_region.csv, in_repo: true, format: csv, columns: [id, name], note: "country names; ISO3 -> id mapping in original_links/forecast-sites/openprom.py (EU27+UK)"}
-  - {path: resources/input/por/id_scenario.csv, in_repo: true, format: csv, columns: [id, name]}
-  - {path: resources/input/por/id_product.csv, in_repo: true, format: csv, columns: [id, name], note: "steel dataset (version 1.2 onwards): 121 raw steel hot (primary, BOF), 122 scrap, 123 raw steel hot secondary (EAF); in versions 1 and 1.1, 122 was secondary steel and 123 did not exist"}
+  - {path: resources/input/combined_transience_8sector/id_energy_carrier.csv, in_repo: true, format: csv, columns: [id, name], note: "carrier ids are dataset-specific: here 1 Electricity, 3 Hard coal, 4 Coke, 5 Lignite, 6 Natural Gas, 12 Biomass solid; in por 4 Natural gas, 7 Biomass, 15 H2"}
+  - {path: resources/input/combined_transience_8sector/id_region.csv, in_repo: true, format: csv, columns: [id, name], note: "country names; ISO3 -> id mapping in src/coupling/openprom.py (EU27 and UK)"}
+  - {path: resources/input/combined_transience_8sector/id_scenario.csv, in_repo: true, format: csv, columns: [id, name]}
+  - {path: resources/input/combined_transience_8sector/id_product.csv, in_repo: true, format: csv, columns: [id, name], note: "121 raw steel hot (primary, BOF), 122 scrap, 123 raw steel hot secondary (EAF); in versions 1 and 1.1, 122 was secondary steel and 123 did not exist"}
 
 inputs:
   - link: B07
     from: eu-mfa
-    description: "Steel production mandates per production unit. Country and route split from World Steel 2023/2025 (BOF = primary, product 121; EAF = secondary, product 123); after 2025 the 2025 country values are scaled with the growth of EU-MFA sysenv__steel_product_market (total) and waste_management__available_scrap_sysenv (secondary), primary = remainder, country shares fixed at 2025; distributed over production units by installed capacity, excess over capacity built by the model. Norway, Switzerland, Latvia: capacity x average utilisation of the other countries (D7.3 section 3.1.8)"
-    path: resources/input/<case>/production_unit_product_mapping_in_t.csv
-    check_path: resources/input/por/production_unit_product_mapping_in_t.csv
+    description: "Steel production mandates per production unit. The start-year mandates in the dataset are the baseline (70.1 Mt primary, 60.9 Mt secondary in 2025, the same as in the November 2026 base run). For the interim and end year, secondary steel (product 123) grows with EU-MFA available scrap, all steel with EU-MFA domestic steel supply, and primary steel (product 121) is the remainder; each production unit keeps its share. Applies to EU27 and the UK; Norway and Switzerland keep their start-year mandates"
+    path: resources/input/combined_transience_8sector/production_unit_product_mapping_in_t.csv
     in_repo: true
     format: csv
     columns: [id_product, id_production_unit, minimum_export_start_year_in_t, minimum_export_interim_year_in_t, minimum_export_end_year_in_t]
@@ -47,52 +50,52 @@ inputs:
     units: t
     source_files: [sysenv__steel_product_market.csv, waste_management__available_scrap_sysenv.csv]
     source_units: "kt, region EU27+1, element All; only growth rates relative to 2025 are used"
+    d73_difference: "D7.3 section 3.1.8 describes the earlier script: World Steel statistics, and capacity x average utilisation for Norway, Switzerland and Latvia"
     existing_code:
-      repo: TRANSIENCE-MIC3/MIC3-adapters
-      path: original_links/forecast-sites/couple_eumfa_production_targets.py
-      reader: original_links/forecast-sites/eumfa.py
-      entry: "couple(EumfaCouplingConfig(target_dir, year_periods, tag))"
-      missing_dependency: "couple_remind_production_targets.py (provides _capacity_weights)"
-      also_writes: "steel_country_route_mapping.csv and coupling_validation_<tag>.csv in the statistics folder"
+      repo: fraunhofer-isi/forecast-sites
+      path: src/coupling/steel_production.py
+      reader: src/coupling/mfa.py
+      then: scripts/couple.py
+      entry: "python scripts/couple.py steel-eumfa --input <dataset> --output <new dataset> --results-dir <EU-MFA export folder> --years 2025 2040 2050"
+      note: "steel-remind is an alternative that takes the totals from REMIND-MFA; not used in the baseline. Its input files had the BOF and EAF routes swapped, and the script reads them that way"
   - link: B10
     from: open-prom
-    description: "Energy carrier purchase prices from Price|Final Energy|Industry|<sector>|<carrier>, converted directly from k$2015/toe to EUR2015/GJ (1 EUR = 1.1095 USD; 41.868 GJ/toe). The target scenario is first seeded from a base scenario across all scenario tables"
-    path: resources/input/<case>/energy_carrier_purchase_price_in_euro_per_gj.csv
-    check_path: resources/input/por/energy_carrier_purchase_price_in_euro_per_gj.csv
+    description: "Energy carrier purchase prices: price in 2025 from the dataset x OPEN-PROM price index (year / 2025), averaged over four industry sectors (Chemicals, Iron and Steel, Non Metallic Minerals, Paper and Pulp). Only the relative change is used, so currency and price year cancel. Written as a new scenario copied from a base scenario; regions and carriers without an OPEN-PROM price keep the base price"
+    path: resources/input/combined_transience_8sector/energy_carrier_purchase_price_in_euro_per_gj.csv
     in_repo: true
     format: csv
     columns: [id_scenario, id_region, id_energy_carrier, "2015", "2050"]
-    time: annual columns 2015..2050 (coupling writes 2025..2050 by 5 years)
+    time: annual columns 2015..2050
     units: EUR/GJ
+    source_file: {file: "Prices&FinalEnergyBiomass.xlsx", sheets: [Prices, FinalEnergyBiomass], in_repo: false, note: "The OPEN-PROM baseline workbook cannot be read directly: its price sheet is called PricesIndustry, and Price|Primary Energy|Crude Oil and Feedstocks is only on its AllOutputs sheet. Build the file from these sheets when staging (tested)"}
     existing_code:
-      repo: TRANSIENCE-MIC3/MIC3-adapters
-      path: original_links/forecast-sites/couple_openprom_prices.py
-      reader: original_links/forecast-sites/openprom.py
-      entry: "apply_openprom_prices(OpenPromPriceCouplingConfig(...))"
-      note: "default invocation is ammonia/methanol (sector Chemicals); steel settings not yet received"
+      repo: fraunhofer-isi/forecast-sites
+      path: src/coupling/openprom_prices.py
+      reader: src/coupling/openprom.py
+      then: scripts/couple.py
+      entry: "python scripts/couple.py openprom-prices --input <dataset> --output <new dataset> --openprom-file <xlsx> --base-scenario 1 --target-scenario 2 --biomass-availability"
   - link: B10
     from: open-prom
-    description: "Biomass availability from Final Energy|Industry|<sector>|Biomass and Waste (Mtoe -> GJ); OPEN-PROM use, treated as a reference rather than a hard cap"
-    path: resources/input/<case>/energy_carrier_availability_in_gj.csv
-    check_path: resources/input/por/energy_carrier_availability_in_gj.csv
+    description: "Biomass availability, used in the baseline (option --biomass-availability): Final Energy|Industry|<sector>|Biomass and Waste summed over the same four sectors (Mtoe -> GJ); replaces the dataset's own availability of solid biomass in EU27 and the UK. OPEN-PROM's use falls from 790 PJ (2025) to 408 PJ (2050), while the dataset rises from 666 to 2460 PJ (tested with the October 2026 workbook)"
+    steel_only_note: "The limit is the total of four sectors, not the steel share"
+    path: resources/input/combined_transience_8sector/energy_carrier_availability_in_gj.csv
     in_repo: true
     format: csv
     columns: [id_scenario, id_region, id_energy_carrier, "2015", "2050"]
     units: GJ/yr
     existing_code:
-      repo: TRANSIENCE-MIC3/MIC3-adapters
-      path: original_links/forecast-sites/couple_openprom_prices.py
+      repo: fraunhofer-isi/forecast-sites
+      path: src/coupling/openprom_prices.py
   - link: B10
     from: open-prom
     description: "CO2 price, from the scenario assumptions database (values are OPEN-PROM output)"
     source_file: {repo: TRANSIENCE-MIC3/MIC3-adapters, path: scenario_assumption_database/related_data/CarbonPrices.xlsx, in_repo: true, sheet: CarbonPrices, columns: [Region, Variable, "2025", "2050"]}
-    path: resources/input/<case>/co2_cost_in_euro_per_t_co2.csv
-    check_path: resources/input/por/co2_cost_in_euro_per_t_co2.csv
+    path: resources/input/combined_transience_8sector/co2_cost_in_euro_per_t_co2.csv
     in_repo: true
     format: csv
     columns: [id_scenario, id_region, "2015", "2050"]
-    units: EUR/t CO2
-    existing_code: "not in the received coupling scripts"
+    units: EUR 2024/t CO2
+    existing_code: "No script. The dataset already holds this price: CarbonPrices.xlsx (EU) / 1.1095 USD per EUR x 1.23, in EUR 2024 (checked for 2025, 2030 and 2050)"
 
 outputs:
   - link: B12
@@ -111,13 +114,15 @@ outputs:
     dimensions: {model: [FORECAST], scenario: [1, 2], region: "ISO-2 country codes (AT, BE, ...)"}
     variables: ["BF-BOF|Production", "Secondary EAF|Production", "..."]
     units: Mt/year
-    note: "Also written: steel_final_energy.xlsx, steel_investments.xlsx, steel_production_cost.xlsx. The code that writes these files is not in the public repository"
+    existing_code: {repo: fraunhofer-isi/forecast-sites, paths: [src/result/sector_iamc/sector_iamc_exporter.py, src/result/steel_iamc/steel_technology.py]}
+    note: "Also written: investments, production cost and route shares per sector. steel_final_energy.xlsx is replaced by industry_iamc.xlsx. The LCA converter reads the new steel_production.xlsx (tested)"
+    unmapped_routes: "The LCA has no mapping for DRI-H2-EAF and DRI-H2-EAF-CCS, and its converter stops at unknown routes. They are not expected in the baseline; tools/check_steel_routes.py warns if they appear"
 
-open_questions:
-  - "Publish the steel coupling scripts (input/transience_coupling) and the EU steel dataset in the public repository; until then the scripts are kept in original_links/forecast-sites"
-  - "Provide couple_remind_production_targets.py; confirm the licence of the World Steel statistics file"
-  - "Steel settings for couple_openprom_prices.py (sector, carrier ids, regions, scenario) and the carbon-price coupling"
-  - "Price method: direct conversion to EUR2015 (script) or relative change vs a base year; D7.3 no longer states the method, currency or base year"
-  - "Code that writes steel_production.xlsx and the other steel_*.xlsx exports"
-  - "Publish input/run_steel_config.py (pre-run step that builds the mandates)"
-  - "Source and licence of the plant-level data (companies, sites, coordinates)"
+feedback_outputs:        # not active in the baseline
+  - link: L01
+    to: open-prom
+    description: Final energy (energy and non-energy use) and CO2 emissions by sector, country and carrier
+    path: <output_directory>/industry_iamc.xlsx
+    in_repo: false
+    existing_code: {repo: fraunhofer-isi/forecast-sites, paths: [src/result/industry_iamc/industry_iamc_exporter.py, src/result/industry_iamc/industry_iamc_mapping.py]}
+    note: "Follows the OPEN-PROM reporting template: sector, product and route level, zero rows included, EJ/yr. Definitions are on its notes sheet; see feedback_links in open-prom.yaml"

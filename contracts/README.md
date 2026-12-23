@@ -26,7 +26,6 @@ outputs:                    # native outputs read by an export step
   - link: B0x
     to: <model>
     path, format, columns, variables, units
-open_questions: [...]
 ```
 
 `tools/clone_repos.sh` rebuilds the set of clones from `repo_pins.csv` into `model-repos/` (git-ignored).

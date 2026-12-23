@@ -42,8 +42,3 @@ outputs:
 files_in_repo:
   - {path: run_OpenGEM.sh, in_repo: true}
   - {path: MODEL/08_Report.gms, in_repo: true}
-
-open_questions:
-  - "Can scen_type be passed on the command line for a batch run, and which output files does each run produce?"
-  - "Can the report step write MACRO_BASE/SECTOR_BASE as CSV directly and run on Linux (GDXXRW needs Windows)?"
-  - "Which GDX is the baseline exchange file: OPEN_GEM_REPORT.gdx or the full results GDX?"

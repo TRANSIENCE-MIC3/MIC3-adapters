@@ -9,8 +9,11 @@ Entries checked:
     key if present, otherwise the contract's `source.repo`
   - any mapping with `repo` and `path`/`then`/`config`/`reader` keys whose repo is cloned locally (existing code)
 
-Entries whose `repo` is this repository (TRANSIENCE-MIC3/MIC3-adapters, e.g. scripts in original_links/) are
+Entries whose `repo` is this repository (TRANSIENCE-MIC3/MIC3-adapters, e.g. scripts in linking_scripts/) are
 checked against this working tree, not against a clone under --repos.
+
+A `clone` key next to `repo` names the folder under --repos (the `name` column of repo_pins.csv). It is needed
+when a repository is pinned twice, e.g. a second branch for a feedback link.
 
 Usage:
     python tools/check_contracts.py [--repos model-repos] [--contracts contracts] [--pins]
@@ -33,7 +36,9 @@ SELF_REPO = "TRANSIENCE-MIC3/MIC3-adapters"
 SELF_ROOT = Path(__file__).resolve().parent.parent
 
 
-def clone_dir(repos: Path, repo: str) -> Path:
+def clone_dir(repos: Path, repo: str, clone: str | None = None) -> Path:
+    if clone:
+        return repos / clone
     if repo.lower() == SELF_REPO.lower():
         return SELF_ROOT
     return repos / repo.split("/")[-1]
@@ -69,11 +74,13 @@ def check_contract(path: Path, repos: Path, pins: bool) -> list[tuple[str, str, 
     source_repo = contract["source"]["repo"]
 
     if pins:
-        pinned = {source_repo: contract["source"]["commit"]}
+        pinned = {(source_repo, None): contract["source"]["commit"]}
         for rel in contract.get("related_repos", []):
-            pinned[rel["repo"]] = rel["commit"]
-        for repo, commit in pinned.items():
-            d = clone_dir(repos, repo)
+            pinned[(rel["repo"], rel.get("clone"))] = rel["commit"]
+        for (repo, clone), commit in pinned.items():
+            d = clone_dir(repos, repo, clone)
+            if clone:
+                repo = f"{repo} [{clone}]"
             if not d.exists():
                 results.append(("MISSING", repo, "no local clone"))
                 continue
@@ -94,12 +101,13 @@ def check_contract(path: Path, repos: Path, pins: bool) -> list[tuple[str, str, 
         for rel in candidates:
             if not rel or "<" in rel or "*" in rel:
                 continue
-            key = (repo, rel, node.get("sheet"))
+            clone = node.get("clone")
+            key = (repo, clone, rel, node.get("sheet"))
             if key in seen:
                 continue
             seen.add(key)
-            d = clone_dir(repos, repo)
-            label = f"{repo}:{rel}" + (f" [{node['sheet']}]" if node.get("sheet") else "")
+            d = clone_dir(repos, repo, clone)
+            label = f"{repo}" + (f" [{clone}]" if clone else "") + f":{rel}" + (f" [{node['sheet']}]" if node.get("sheet") else "")
             if not d.exists():
                 results.append(("SKIP", label, "no local clone"))
                 continue
