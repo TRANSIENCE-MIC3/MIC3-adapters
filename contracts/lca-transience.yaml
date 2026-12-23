@@ -1,10 +1,12 @@
 model: lca-transience
 display_name: LCA-TRANSIENCE
 source:
-  repo: tomterlouw/lca_transience
+  repo: Laboratory-for-Energy-Systems-Analysis/lca_transience
   branch: main
-  commit: 4bfea0bd6c08d469f95b6b662d05c61e2943a12b
-  date: 2026-11-07
+  commit: cfdb3e92a740788add0e27ff3113d9e3f85bdd9e
+  date: 2026-12-17
+related_repos:
+  - {repo: polca/premise, branch: master, commit: ea1acc73f4ec3ed807b71625376fb5f5ac596492, role: "OPEN-PROM -> LCA variable mapping (key open-prom)"}
 dependencies:
   - "ecoinvent licence (model_status sheet), premise and Brightway"
 
@@ -19,13 +21,12 @@ inputs:
     from: forecast-sites
     description: Steel production by route, converted to premise IAMC
     path: scenario_data/scenario_data_forecast_steel_iamc.csv
-    in_repo: true
+    in_repo: false          # scenario_data/ is git-ignored in the LCA repository; the converter writes this file
     format: csv
-    columns: []
     variables: ["Production|Steel|BF/BOF", "Production|Steel|Secondary steel", "Production|Steel|DRI_NG", "Production|Steel|BF/BOF_CCS", "Production|Steel|DRI_NG_CCS", "Production|Steel|Secondary steel_CCS"]
     units: Mt/yr
     existing_code:
-      repo: tomterlouw/lca_transience
+      repo: Laboratory-for-Energy-Systems-Analysis/lca_transience
       path: 0_convert_FORECAST_steel_to_IAMC.py
       cli: "--input <FORECAST steel production xlsx> --output <csv>"
       mapping: configuration_file/forecast_steel_routes.yaml
@@ -38,19 +39,24 @@ inputs:
     in_repo: false
     variables: ["Production|Steel|BF/BOF", "Production|Steel|Secondary steel", "Production|Steel|DRI_NG", "Production|Steel|DRI_H2", "Production|Steel|DRI_NG_H2", "Production|Steel|DRI_unresolved", "Production|Steel|HBI_NG", "Production|Steel|HBI_H2", "Production|Steel|HBI_NG_H2", "Production|Steel|HBI_unresolved"]
     existing_code:
-      repo: tomterlouw/lca_transience
+      repo: Laboratory-for-Energy-Systems-Analysis/lca_transience
       path: 0_convert_ITOM_steel_to_IAMC.py
       cli: "--input <ITOM IAMC workbook from itom-postprocessing> --output <csv>"
   - link: B11
     from: open-prom
-    description: Hydrogen and electricity production mixes
+    description: Country-specific hydrogen and electricity production mixes
     path: scenario_data/scenario_data_open_prom.csv
     in_repo: false
-    existing_code: "Notebook 1 currently builds it from scenario_data_open_prom_init.csv; an OPEN-PROM -> LCA adapter exists and is to be added to this repository"
+    existing_code:
+      repo: polca/premise
+      paths: [premise/iam_variables_mapping/electricity.yaml, premise/iam_variables_mapping/fuels.yaml, premise/iam_variables_mapping/heat.yaml, premise/iam_variables_mapping/transport_passenger_cars.yaml, premise/iam_variables_mapping/carbon_dioxide_removal.yaml, premise/iam_variables_mapping/other.yaml]
+      key: open-prom
+      note: "This mapping is the OPEN-PROM -> LCA adapter. It is on premise master only: no release up to 2.7.4 contains it, and the LCA environment currently uses premise 2.5.5"
+    source_gaps: "Mapped variables missing from the OPEN-PROM baseline of 2026-10-16: electricity 6 of 16 (PV/CSP, onshore/offshore wind, two oil types), heat 14 of 120, CO2 removal 8 of 11, passenger cars 10 of 10, other 1 of 4; fuels complete"
     older_mapping:
-      repo: tomterlouw/lca_transience
+      repo: Laboratory-for-Energy-Systems-Analysis/lca_transience
       path: configuration_file/config_open_prom.yaml
-      note: "Older version of the OPEN-PROM -> LCA mapping (premise custom-scenario config); compare with the adapter's mapping when it is added"
+      note: "Older version of the OPEN-PROM -> LCA mapping (premise custom-scenario config); superseded by the premise mapping above. The matching datapackage declares scenario NDC-EI, while the MIC3 baseline scenario is NPI"
 
 files_in_repo:
   - {path: 0_convert_FORECAST_steel_to_IAMC.py, in_repo: true}
@@ -62,5 +68,8 @@ files_in_repo:
 outputs: []   # end of the baseline chain
 
 open_questions:
+  - "Which premise version will the LCA environment use, so that it includes the OPEN-PROM mapping?"
+  - "Does the LCA repository switch from its external-scenario package (scenario_data_open_prom.csv, NDC-EI) to the premise mapping for the baseline (NPI)?"
+  - "Passenger-car variables: premise expects Cap|Transportation|Passenger Cars|<technology>, postprom writes Capacity|Passenger Cars|<technology>"
   - "A non-interactive entry point (script or papermill call) for the notebooks"
   - "Confirm the ITOM converter reads the itom-postprocessing IAMC workbook (default input is 'Copy of ITOM_Steel_Test-scenario_IAMC_v2.xlsx')"

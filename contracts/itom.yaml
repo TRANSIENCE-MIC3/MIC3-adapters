@@ -3,13 +3,15 @@ display_name: ITOM (steel)
 source:
   repo: wupperinst/itom
   branch: main
-  commit: 40f08ba52a2189f2fa62bd9f252090e1acbb9564
-  date: 2026-01-13
+  commit: 2c4c5aa5979764886186b5d524c7195b8016152c
+  version: 1.0.0        # tag v1.0.0
+  date: 2026-12-17
 related_repos:
   - {repo: wupperinst/TRANSIENCE_MIC3-ITOM_Interface, branch: master, commit: 94c2ff7693f44463c0b49dfdf611b9a9774ec454, role: "MFA/OPEN-PROM/carbon price -> ITOM input workbook"}
-  - {repo: wupperinst/itom-postprocessing, branch: main, commit: 528a0c01e7db6c76b11c3719bfc50e88e09dcf3d, role: "ITOM output CSVs -> IAMC workbook"}
+  - {repo: wupperinst/itom-postprocessing, branch: main, commit: d8a2436e7b4bcba2f30b1f6ea7689447f680b7c7, role: "ITOM output CSVs -> IAMC workbook"}
 dependencies:
-  - "Solver: configs/default_config.yaml uses gurobi (commercial licence); glpk is the open alternative"
+  - "Solver: Gurobi (commercial licence). The fast LP build (framework.tinyomo) only runs with solver.name gurobi; glpk needs the slower Pyomo build and is meant for small models"
+  - "Python packages: requirements.txt of 1.0.0 allows pandas 3, which main has since excluded; install with pandas<3"
   - "Input workbook (MIC3 baseline: ITOM_Steel_TRANSIENCE_Mic3-baseline-run_input.xlsx) is not in any public repo"
   - "Postprocessing needs Model_data/ITOM-Steel_region-grouping.xlsx, not in the repo"
 
@@ -17,9 +19,13 @@ run:
   command: ["python", "run.py", "-s", "<model_run_code>"]
   working_directory: src            # run.py resolves the repo root from cwd ending in itom or itom/src
   config_file: configs/<model_run_code>_config.yaml   # falls back to configs/default_config.yaml
-  config_keys: [model_run_code, solver.name, processes.retrofit, transport.hub, output.post_process]
+  config_keys: [model_run_code, solver.name, framework.tinyomo, framework.sparse_enumeration, processes.retrofit, transport.hub, output.post_process]
+  scopes: [all, prepare_input, build_lp, solve_lp, build_and_solve_lp]     # -c <scope>
+  build_test: "1.0.0 builds the LP of the MIC3 baseline workbook in 53 s with 1.4-1.7 GB memory (laptop, 2026-12-23); not solved"
+  input_check: "prepare_input stops on the baseline workbook because its sheet is called Info; ITOM only skips a sheet called INFO (same in earlier versions). Rename the sheet to INFO when staging the workbook (tested: the check then passes)"
   input_location: input/<model_run_code>/<model_run_code>_input.xlsx
   output_location: output/<model_run_code>/
+  run_metadata: output/<model_run_code>/run_info.yaml   # ITOM version and git commit; new in 1.0.0
   time_steps: [2020, 2025, 2030, 2035, 2040, 2045, 2050]
 
 inputs:
@@ -41,14 +47,14 @@ inputs:
       style: module-level scripts with paths fixed relative to the script folder
   - link: B08
     from: eu-mfa
-    description: Scrap availability by copper-contamination class (import_scrap_0 ... import_scrap_04)
+    description: Scrap availability by copper-contamination class (import_scrap_0 ... import_scrap_04; the interface computes a class 05 but drops it, while D7.3 Table 12 lists classes up to 5)
     path: input/<model_run_code>/<model_run_code>_input.xlsx
     in_repo: false
     format: xlsx-sheet
     sheet: Total...AnnualActivityUpLimit
     columns: [REGION, TECHNOLOGY, YEAR, TotalTechnologyAnnualActivityUpperLimit]
     dimensions: {REGION: [energy_center], TECHNOLOGY: [import_scrap_0, import_scrap_01, import_scrap_02, import_scrap_03, import_scrap_04]}
-    units: Mt per 5-year period
+    units: Mt per 5-year period (D7.3 Table 12 says Mt/year)
     write_mode: replace rows whose TECHNOLOGY starts with import_scrap, keep all others
     existing_code:
       repo: wupperinst/TRANSIENCE_MIC3-ITOM_Interface
@@ -97,7 +103,7 @@ source_files_expected_by_existing_code:
   - {link: B08, file: steel_goods_manufacturing__sysenv.csv, columns: [region, time, element, value], units: kt}
   - {link: B08, file: mfa_itom_steel_product_mapping.xlsx, sheet: products_mfa_itom, columns: [sectors, products, Product_EST], in_repo: true, repo: wupperinst/TRANSIENCE_MIC3-ITOM_Interface, path: ITOM_demand_interface/mfa_itom_steel_product_mapping.xlsx}
   - {link: B09, file: "OPEN-PROM-Baseline-<date>.xlsx", sheets: {PricesIndustry: "IAMC wide, Region ISO-3, Price|Final Energy|Industry|Iron and Steel|<carrier>, k$2015/toe", FinalEnergyBiomass: "Final Energy|Industry|Iron and Steel|Biomass and Waste, Mtoe"}, note: "workbook produced by the OPEN-PROM team; both sheets are subsets of its AllOutputs sheet"}
-  - {link: B09, file: CarbonPrices.xlsx, sheet: CarbonPrices, filter: "Region == EU", years_required: [2025], note: "OPEN-PROM output (US$2015/t CO2, 2010-2050); the EU row equals Price|Carbon of each EU27 country in OPEN-PROM AllOutputs, so it can be derived from the OPEN-PROM report"}
+  - {link: B09, file: CarbonPrices.xlsx, repo: TRANSIENCE-MIC3/MIC3-adapters, path: scenario_assumption_database/related_data/CarbonPrices.xlsx, in_repo: true, sheet: CarbonPrices, columns: [Region, Variable, "2025", "2050"], filter: "Region == EU", years_required: [2025], note: "Scenario assumptions database, scenario Reference; the values are OPEN-PROM output (US$2015/t CO2, 2010-2050); the EU row equals Price|Carbon of each EU27 country in OPEN-PROM AllOutputs, so it can be derived from the OPEN-PROM report"}
 
 outputs:
   - link: B13
@@ -106,11 +112,12 @@ outputs:
     path: output/<model_run_code>/<model_run_code>_<Variable>.csv
     in_repo: false
     variables_used_by_postprocessing: [LocalProduction, LocalProductionByTechnology, LocalProductionByMode, LocalUse, LocalUseByTechnology, LocalCapitalInvestment, LocalTotalCapacity, LocalTechnologyEmission, NewCapacity, TotalCapacity, Use, TotalDiscountedCost, shadow_prices]
+    note: "1.0.0 replaces the shadow_prices column undiscounted_shadow_price with undiscounted_shadow_price_short_timeframe and _long_timeframe; itom-postprocessing supports this from f9b8b39, so pin both together"
   - link: B13
     to: lca-transience
     description: IAMC workbook written by itom-postprocessing (--formats iamc)
     path: "Output/<scenario>_IAMC.xlsx (itom-postprocessing)"
-    format: xlsx, one sheet per variable (Production, Final Energy, Material Consumption, Carbon Capture, CO2 Emissions)
+    format: xlsx, one sheet per variable (Production, Final Energy, Material Consumption, Carbon Capture, CO2 Emissions, Capital Investment, Capital Investment Routes, Marginal Production Cost, Production Cost, Production Cost Aggregated)
     columns: [Model, Scenario, Region, Name, Unit, "<years>"]
     variable_pattern: "Production | Industry | Iron and Steel | <Iron|Steel> | <route>"
     existing_code:
@@ -120,6 +127,6 @@ outputs:
 
 open_questions:
   - "Which run produces the MFA files: EU-MFA alone, or EU-MFA after the REMIND-MFA trade feedback? (first base run: combined EU-MFA run with REMIND-MFA trade)"
-  - "Read prices, biomass and the EU carbon price from OPEN-PROM AllOutputs instead of the derived workbooks?"
-  - "Region-grouping workbook for itom-postprocessing; solver for platform runs (Gurobi licence or GLPK)"
+  - "Read prices and biomass from OPEN-PROM AllOutputs instead of the derived workbooks?"
+  - "Region-grouping workbook for itom-postprocessing; Gurobi licence for platform runs"
   - "Publishing permission for the baseline input workbook (received; kept local)"

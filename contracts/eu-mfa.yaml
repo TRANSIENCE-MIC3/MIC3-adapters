@@ -53,18 +53,33 @@ inputs:
     in_repo: true
     format: csv
     columns: []
-    note: Column structure not yet checked; no buildings coupling script received
+    note: "Column structure not yet checked. eumfa_mic3.py (b143ca6, newer than the pin) prepares the buildings inputs: population from OPEN-GEM from 2025, GBR held at its 2024 level"
   - link: B04
     from: open-prom
-    description: New passenger car registrations by technology (OPEN-PROM capacity additions scaled to Eurostat 2024 registrations per country)
+    description: New passenger car registrations by technology (OPEN-PROM capacity additions x constant country ratio of Eurostat 2024 registrations to OPEN-PROM 2024 additions). Eurostat registrations are first cut by 5% to remove vans (assumption kept; not described in D7.3)
     path: data/baseline_vehicles/input/datasets/vehicle_inflow.csv
     in_repo: true
     format: csv
     columns: [Region, Vehicle type, Time, Value]
     dimensions: {Region: "ISO-3 country codes", Vehicle type: "11 types, e.g. 'Conventional Hybrid – Diesel Oil' (en dash)"}
-    units: "unknown in the target file; source sheet PassengerCars is in million vehicles"
+    units: million vehicles
     source: "OPEN-PROM baseline workbook, sheet PassengerCars, Capacity Additions|Passenger Cars|<technology>"
-    existing_code: "scaling script not received (E3M)"
+    existing_code:
+      command: ["python", "eumfa_mic3.py"]
+      scripts: [eumfa_mic3.py, src/mic3/mic3_vehicle_inflow.py, config/mic3.yml]
+      available_from: "wupperinst/transience-eu-mfa b143ca6 (2026-12-22); not in the pinned commit"
+      note: "Covers 2023-2050. The vehicle_inflow.csv shipped in that commit differs from the script output from 2025 on (EU27+UK 2050: 9.8 instead of 13.0 million)"
+  - link: B14
+    from: ps-database
+    description: "Floor space per capita, residential building share, material intensity of buildings, vehicle size shares and material intensity of vehicles; no mapping or harmonisation needed (D7.3 section 3.1.6). Used by the bottom-up buildings and vehicles sub-modules, which feed steel in the combined run"
+    path: data/baseline_buildings/input/datasets/
+    in_repo: false
+    units: "m2/capita, %, kg/m2, kg/vehicle"
+    source: "TRANSIENCE_P&S_Database_v1.01.xlsx (data/MIC3_models/input/datasets/ in the newer commit)"
+    existing_code:
+      command: ["python", "eumfa_mic3.py"]
+      scripts: [src/mic3/mic3_model.py, src/mic3/mic3_parameters.py]
+      available_from: "wupperinst/transience-eu-mfa b143ca6 (2026-12-22); not in the pinned commit"
   - link: B06
     from: remind-mfa
     description: "Imports and exports of new steel goods and intermediate products. Goods trade (per REMIND good) x product share within the EU-MFA sector group; intermediate-product trade (REMIND total) x sector share x product share within the sector; shares from historical EU-MFA final demand; REMIND t converted to kt"
@@ -111,7 +126,7 @@ outputs:
 
 open_questions:
   - "Which run is the MIC3 baseline: top-down BASE_fd-sv-gr / BASE_fd, or the combined run?"
-  - "Population for buildings: OPEN-GEM or scenario assumption?"
-  - "Units of vehicle_inflow.csv and the OPEN-PROM scaling script"
+  - "Population for buildings: D7.3 says common scenario assumption (SSP2 in the assumptions database); the EU-MFA code uses OPEN-GEM"
+  - "Move the pin to a commit with eumfa_mic3.py, and which vehicle_inflow.csv is right: the shipped file or the script output?"
   - "Publish opengem_to_eumfa.R, remindmfa_to_eumfa.R and config.yml in the EU-MFA repository (copies kept in original_links/eu-mfa until then)"
   - "Is the 'fixed' remindmfa_to_eumfa.R the version to use?"

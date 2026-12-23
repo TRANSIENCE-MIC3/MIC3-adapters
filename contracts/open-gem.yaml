@@ -14,9 +14,11 @@ run:
   command: ["bash", "run_OpenGEM.sh"]
   working_directory: .
   model_file: MODEL/OPEN_GEM.gms
-  config_keys: []        # scenario selection mechanism to be documented
+  config_keys: [scen_type, scen_name, finalyear, sw_report]   # $setglobal lines in MODEL/OPEN_GEM.gms
+  baseline_settings: "scen_type = 0 (BASE). The pinned commit defaults to 1 (scenario CHM_REC_INV_OIL); newer commits default to 0"
+  newer_commits: "sw_FORECAST (MODEL/06a_Forecast_Link.gms) is on by default and sw_REMIND is off; both are feedback links and must be off (0) in the baseline"
 
-inputs: []               # baseline: no inputs from other MIC3 models (scenario assumptions database out of scope for now)
+inputs: []               # baseline: no inputs from other MIC3 models (the assumptions database, now in scope, gives GDP and population only as a pointer to SSP2)
 
 outputs:
   - link: [B02, B03]
@@ -42,6 +44,6 @@ files_in_repo:
   - {path: MODEL/08_Report.gms, in_repo: true}
 
 open_questions:
-  - "How is the scenario selected in a batch run, and which output files does each run produce?"
+  - "Can scen_type be passed on the command line for a batch run, and which output files does each run produce?"
   - "Can the report step write MACRO_BASE/SECTOR_BASE as CSV directly and run on Linux (GDXXRW needs Windows)?"
   - "Which GDX is the baseline exchange file: OPEN_GEM_REPORT.gdx or the full results GDX?"

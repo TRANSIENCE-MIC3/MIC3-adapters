@@ -13,7 +13,9 @@ If you have that folder, read `internal_docs/status.md` first; it is the running
 - `tools/clone_repos.sh` – clones all model, linking and platform repos from `repo_pins.csv` into
   `model-repos/` (git-ignored; pinned commits, partial EU-MFA checkout, ~100 MB).
 - `tools/check_contracts.py` – checks that every path and column a contract relies on still exists.
-- `docs/baseline_links_steel.csv` – the 13 baseline links (B01–B13) the contracts refer to.
+- `docs/baseline_links_steel.csv` – the 14 baseline links (B01–B14) the contracts refer to.
+- `scenario_assumption_database/` – common scenario assumptions (D7.4 database): carbon price values, and
+  pointers to SSP2 for GDP and population.
 - `original_links/<model>/` – the modelling teams' original linking scripts, copied here until they are
   published in the team's own repo (with `PROVENANCE.md`); removed once the team publishes them.
 - `run_configs/<model>/<version>/` – configuration files used for MIC3 model runs (e.g. FORECAST-Sites
@@ -31,7 +33,7 @@ If you have that folder, read `internal_docs/status.md` first; it is the running
   into a temporary copy of its folder rather than editing it.
 - **Branches:** read `main`/`master` of every repo, except `pik-piam/remind-mfa`, which uses `transience`.
 - **Scope (until changed in `internal_docs/status.md`):** baseline only (no loops); iron & steel only for
-  multi-sector models; scenario assumptions database out of scope; carbon price from OPEN-PROM;
+  multi-sector models; carbon price from the scenario assumptions database;
   REMIND-MFA regions per D7.3 (EU = EU27+1); FORECAST-Sites gets production from EU-MFA.
 - **Flag ambiguities, don't guess.** Surface design decisions before writing code and confirm them one by
   one; verify structural assumptions against the actual files before reporting them.
