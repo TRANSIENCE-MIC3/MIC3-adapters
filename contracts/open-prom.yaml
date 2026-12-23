@@ -8,6 +8,8 @@ source:
 related_repos:
   - {repo: e3modelling/mrprom, branch: main, commit: 9092a474cfe42692aaf41d3e6b26e74ccdedf539, role: "input generation (madrat), incl. OPEN-GEM -> OPEN-PROM"}
   - {repo: e3modelling/postprom, branch: main, commit: b585e1c1efed13d9b9d6da8d25bd125a8e86d7e4, role: "reporting GDX -> IAMC .mif / xlsx"}
+  - {repo: e3modelling/OPEN-PROM, clone: OPEN-PROM-industry-link, branch: TRANSIENCE-NewIndustry-version-fixed, commit: f3c92bfa62ebc0d6237fe84910156a8781bb210b, role: "feedback links only: model version that reads industrial-model results"}
+  - {repo: e3modelling/mrprom, clone: mrprom-industry-link, branch: TRANSIENCE_INDUSTRY, commit: c0ad90be41959dd5084ce5d94b33e46b297283fb, role: "feedback links only: read functions and mappings for FORECAST-Sites and ITOM"}
 dependencies:
   - "GAMS (licence acquired by HOL), R with mrprom/postprom"
   - "Internal madrat source data for real-data runs; the public path uses dummy data (DevMode=2)"
@@ -56,6 +58,7 @@ outputs:
     to: [eu-mfa, itom, forecast-sites]
     description: Baseline workbook produced by the OPEN-PROM team (first MIC3 base run)
     files: ["OPEN-PROM-Baseline-<date>.xlsx", "CarbonPrices.xlsx"]
+    current_version: "OPEN-PROM-Baseline-2026.10.16.xlsx, file saved 2026-11-10 (sha1 733c9d463cc2f7563f118f5610895b0aa82b9669). The OPEN-PROM team agreed to its publication; not uploaded yet"
     in_repo: false
     sheets:
       PassengerCars: "Capacity Additions|Passenger Cars|<technology>, million vehicles"
@@ -67,11 +70,89 @@ outputs:
     dimensions: {Model: ["OPEN-PROM 2.2"], Scenario: [NPI], Region: "EU countries ISO-3, non-EU REMIND-style macro-regions"}
     note: "Price|Carbon is reported per country and is identical for all EU27 countries; the CarbonPrices EU row equals it"
 
-open_questions:
-  - "GDP and Population: from OPEN-GEM (D7.3 Table 1) or SSP2 (mrprom, assumptions database)?"
-  - "Re-export the baseline with a newer postprom, so it contains the variables the premise mapping needs"
-  - "Which task_id and flags define the MIC3 baseline (with OPENGEM=on)?"
-  - "Use AllOutputs (or the postprom .mif) as the single exchange file for prices, biomass and vehicles?"
-  - "Move the iActvOPGEM.csvr block into its own function, so it can run without the full input generation?"
-  - "Baseline scenario name (NPI) and flags (OPENGEM=on)"
-  - "Can real-data input generation run in a container, or is a pre-generated input folder shipped?"
+# Industrial models -> OPEN-PROM (docs/feedback_links_steel.csv). Not active in the baseline. The code is on two
+# unmerged branches, pinned separately from the baseline versions above.
+feedback_links:
+  common:
+    steps:
+      - "Run OPEN-PROM without the link; its GDX gives OPEN-PROM's own steel energy demand"
+      - "mrprom fullOPEN-PROM.R reads the industrial-model workbooks and the GDX, and writes the i*.csv files"
+      - "Run the OPEN-PROM branch with one link switched on"
+    ratio: "Model final energy 2025 / OPEN-PROM final energy 2025, per country, sector and carrier; capped at 1 and held constant after 2025"
+    use_in_model: "Iron and steel in linked countries: final energy = (1 - ratio) x OPEN-PROM's own value + industrial-model value. CO2 is built the same way, with the model's emissions added"
+    switch:
+      description: "Selects which industrial model is linked. Set by hand in the GAMS code (not in main.gms or config.json); switch on only one at a time"
+      file: modules/03_RestOfEnergy/legacy/sets.gms
+      url: https://github.com/e3modelling/OPEN-PROM/blob/TRANSIENCE-NewIndustry-version-fixed/modules/03_RestOfEnergy/legacy/sets.gms
+      settings:
+        forecast-sites: {p03LinkITOM: 0, p03LinkFORECAST: 1}   # current setting in the branch
+        itom: {p03LinkITOM: 1, p03LinkFORECAST: 0}
+        no link: {p03LinkITOM: 0, p03LinkFORECAST: 0}
+    branch_defaults: "OPENGEM on and Industry = services (the pinned baseline version has OPENGEM off and Industry = technology)"
+    existing_code:
+      - {repo: e3modelling/mrprom, clone: mrprom-industry-link, paths: [R/fullOPEN-PROM.R, R/readRatioTRANSIENCE_IndustrialModels.R]}
+      - {repo: e3modelling/OPEN-PROM, clone: OPEN-PROM-industry-link, paths: [modules/03_RestOfEnergy/legacy/sets.gms, modules/03_RestOfEnergy/legacy/input.gms, modules/03_RestOfEnergy/legacy/preloop.gms, modules/03_RestOfEnergy/legacy/equations.gms, modules/07_Emissions/legacy/equations.gms]}
+    reporting_template:
+      repo: TRANSIENCE-MIC3/MIC3-adapters
+      in_repo: true
+      path: original_links/open-prom/IAMC-Template-Industrial-Models-for-OPEN-PROM.xlsx
+      sheet: VariablesRequestedByOPEN-PROM
+      status: "Requested format. FORECAST-Sites follows it (transience branch), ITOM does not yet. The mapping sheets are a draft under review"
+      columns_requested: [Model, Scenario, Region, Variable, Unit, "<years>"]
+      variables_requested:
+        - "Final Energy|Industry|<sector>|<carrier>  (excludes feedstocks)"
+        - "Final Energy|Industry|<sector>|<product>|<carrier>"
+        - "Final Energy|Industry|<sector>|<product>|<route>|<carrier>"
+        - "Final Energy|Non-Energy Use|... with the same three levels  (non-combustion use)"
+        - "Emissions|<GHG>|Energy|Demand|Industry|<sector>"
+        - "Emissions|<GHG>|Industrial Processes|<sector>"
+      level_of_detail: "Any of the three levels is accepted. ITOM reports by sector, FORECAST-Sites at all three. The read functions do not aggregate; readFORECAST.R keeps only sector-level rows"
+      completeness: "All variables and modelled regions must be reported, also when zero. mrprom fills missing regions and carriers with 0, so a gap cannot be told apart from a real zero"
+    known_issues:
+      - "preloop.gms loads OPEN-PROM's own steel demand (blablaIS.gdx) from an absolute path on a developer's PC, so the branch does not run elsewhere without a change"
+      - "readRatioTRANSIENCE_IndustrialModels.R reads a GDX with the fixed name 'blabla 4.gdx'"
+      - "mrprom writes iRatioItom.csv and iRatioForecast.csv; OPEN-PROM includes iRatioITOM.csv and iRatioFORECAST.csv. This fails on Linux, where file names are case-sensitive"
+  links:
+    - link: L01
+      from: forecast-sites
+      description: Final energy (energy and non-energy use) and CO2 emissions by sector, country and carrier
+      source_file: {file: industry_iamc.xlsx, sheet: Sheet1, in_repo: false, note: "Written by every FORECAST-Sites run (transience branch), 2025-2050, ISO-2 countries. readFORECAST.R looks for the name FORECAST_industry_iamc_v2.xlsx, so rename the file when staging. Sheet, columns, sectors and energy forms match the mrprom mappings (tested on a run, readFORECAST.R itself not run)"}
+      variables:
+        - "Final Energy|Industry|<sector>|<carrier>"
+        - "Final Energy|Non-Energy Use|<sector>|<carrier>"
+        - "Emissions|CO2|Energy|Demand|Industry|<sector>"
+      units: "EJ/yr in the source, as the code expects (D7.3 Table 15 says PJ/year)"
+      definitions:
+        - "Net purchases only. Final energy and non-energy use add up to the purchases; blast furnace coal counts as final energy"
+        - "Emissions are direct emissions minus captured CO2. They include CO2 from biomass"
+        - "Blast furnace and coke oven gas sold to power plants is outside the boundary, so its CO2 is not in the steel emissions although the coal is in the final energy"
+      regions: "Code: EU27 without Malta, plus GBR; Norway and Switzerland are dropped. The draft template also has no entry for CYP, DNK, EST, IRL and LTU"
+      sectors: "Iron and Steel, Chemicals & Petrochemicals, Non Metallic Minerals, Paper and Pulp. Aluminium (Non Ferrous Metals) is not covered for now: the FORECAST-Sites team has not integrated its data yet, so the output has no such rows and the code reads none; the draft template still lists it. The template also names the first sectors Chemicals and Cement"
+      files_read_by_open_prom: [iFinalEnergyForecast.csv, iRatioFORECAST.csv, iCO2EmissionsFORECASTEnergyDemand.csv]
+      files_written_but_not_read: [iFinalEnergyForecastNEN.csv, iRatioForecastNEN.csv, iCO2EmissionsFORECASTIndustrialProcesses.csv, iCO2EmissionsFORECAST_Carbon_Balance.csv, iProduction_Forecast.csv]
+      existing_code:
+        repo: e3modelling/mrprom
+        clone: mrprom-industry-link
+        path: R/readFORECAST.R
+      mapping_files:
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/regional/FORECAST_OPEN_PROM_regions.csv, columns: [FORECAST regions, OPEN-PROM regions]}
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/sectoral/OPEN_PROM_FORECAST_SBS.csv, columns: [OPEN-PROM, FORECAST-sites]}
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/sectoral/OPEN_PROM_FORECAST_EF.csv, columns: [OPEN-PROM, FORECAST Energy Form]}
+    - link: L02
+      from: itom
+      description: Final energy and CO2 emissions of iron and steel by country (final energy also by carrier)
+      source_file: {file: SteelFinalEnergy.xlsx, sheets: [FinalEnergyITOM, CO2EmissionsITOM], in_repo: false, note: "Columns Model, Scenario, Region, Name, Unit, 2020-2050, as in the itom-postprocessing IAMC workbook (sheets Final Energy, CO2 Emissions); not received"}
+      variables: ["Final Energy|Industry|Iron and Steel|<carrier>", "CO2 emissions of iron and steel (one series per country)"]
+      units: PJ/yr (converted to Mtoe); Mt CO2/yr
+      regions: "20 EU countries and GBR, by English country name. No entry for CYP, DNK, EST, IRL, LTU, LVA and MLT"
+      sectors: "Iron and Steel (the mapping also lists chemicals and cement, which are not read yet)"
+      files_read_by_open_prom: [iFinalEnergyItom.csv, iRatioITOM.csv, iCO2EmissionsITOMIS.csv]
+      carrier_names: "The mapping expects Hard Coal, Natural Gas, Biomass, Hydrogen, Electricity after the last '|', without a space. itom-postprocessing writes Coal, Gas, Biomass, Hydrogen, Electricity with ' | ' as separator, so its workbook cannot be read as it is. The reporting template uses Coal and Gas too, so here the mapping in the code is the odd one out"
+      existing_code:
+        repo: e3modelling/mrprom
+        clone: mrprom-industry-link
+        path: R/readITOM.R
+      mapping_files:
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/regional/ITOM_OPEN_PROM_regions.csv, columns: [Country_ITOM, Country_OPEN_PROM]}
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/sectoral/OPEN_PROM_ITOM_SBS.csv, columns: [OPEN-PROM, ITOM Sector]}
+        - {repo: e3modelling/mrprom, clone: mrprom-industry-link, in_repo: true, path: inst/extdata/sectoral/OPEN_PROM_ITOM_EF.csv, columns: [OPEN-PROM, ITOM Energy Form]}

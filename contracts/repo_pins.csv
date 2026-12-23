@@ -1,7 +1,7 @@
 name,repo,branch,commit,date,sparse_paths
 transience-eu-mfa,wupperinst/transience-eu-mfa,main,80aac47bfe491725684893379ad9b541770928a8,2026-10-21,/*;!/*/;/src/;/config/;/data/baseline_fd-sv-gr_steel/;/data/baseline_fd_steel/;/data/baseline_buildings/;/data/baseline_combined/;/data/baseline_vehicles/input/datasets/vehicle_inflow.csv
 remind-mfa,pik-piam/remind-mfa,transience,5bdc1beb8a46bc1dac6875e6300db2b939bf37d7,2026-11-09,
-forecast-sites,fraunhofer-isi/forecast-sites,main,086465639d71b2abab26162b5f4869065d73f857,2026-11-09,
+forecast-sites,fraunhofer-isi/forecast-sites,transience,0db9031873220e2b44bf4d4d68c32c54e67d348b,2026-12-16,
 itom,wupperinst/itom,main,2c4c5aa5979764886186b5d524c7195b8016152c,2026-12-17,
 lca_transience,Laboratory-for-Energy-Systems-Analysis/lca_transience,main,cfdb3e92a740788add0e27ff3113d9e3f85bdd9e,2026-12-17,
 premise,polca/premise,master,ea1acc73f4ec3ed807b71625376fb5f5ac596492,2026-12-18,/*;!/*/;/premise/iam_variables_mapping/
@@ -13,3 +13,5 @@ mrprom,e3modelling/mrprom,main,9092a474cfe42692aaf41d3e6b26e74ccdedf539,2026-11-
 postprom,e3modelling/postprom,main,b585e1c1efed13d9b9d6da8d25bd125a8e86d7e4,2026-11-06,
 MIC3-API,TRANSIENCE-MIC3/MIC3-API,master,b807d459f76ec007530c49366511105a93909355,2026-11-10,
 MIC3-WEB,TRANSIENCE-MIC3/MIC3-WEB,main,89a94c9a5661bed666fea04958ce89d93d834686,2026-09-24,
+OPEN-PROM-industry-link,e3modelling/OPEN-PROM,TRANSIENCE-NewIndustry-version-fixed,f3c92bfa62ebc0d6237fe84910156a8781bb210b,2026-12-18,/*;!/*/;/core/;/modules/
+mrprom-industry-link,e3modelling/mrprom,TRANSIENCE_INDUSTRY,c0ad90be41959dd5084ce5d94b33e46b297283fb,2026-12-21,/*;!/*/;/R/;/inst/extdata/regional/;/inst/extdata/sectoral/

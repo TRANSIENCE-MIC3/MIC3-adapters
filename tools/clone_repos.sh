@@ -59,7 +59,8 @@ while IFS=, read -r name repo branch commit date sparse; do
   fi
 
   if [[ -n "$sparse" && $full -eq 0 ]]; then
-    git -C "$dir" sparse-checkout set --no-cone ${sparse//;/ }
+    # One pattern per line on stdin, so the shell does not expand patterns such as /*
+    printf '%s\n' "${sparse//;/$'\n'}" | git -C "$dir" sparse-checkout set --no-cone --stdin
   else
     git -C "$dir" sparse-checkout disable 2>/dev/null || true
   fi

@@ -125,8 +125,11 @@ outputs:
       path: postprocess_steel_model_output.py
       config: config_steel.yaml
 
-open_questions:
-  - "Which run produces the MFA files: EU-MFA alone, or EU-MFA after the REMIND-MFA trade feedback? (first base run: combined EU-MFA run with REMIND-MFA trade)"
-  - "Read prices and biomass from OPEN-PROM AllOutputs instead of the derived workbooks?"
-  - "Region-grouping workbook for itom-postprocessing; Gurobi licence for platform runs"
-  - "Publishing permission for the baseline input workbook (received; kept local)"
+feedback_outputs:        # not active in the baseline
+  - link: L02
+    to: open-prom
+    description: Final energy by carrier and CO2 emissions of iron and steel per country
+    path: "Output/<scenario>_IAMC.xlsx (itom-postprocessing), sheets Final Energy and CO2 Emissions"
+    in_repo: false
+    note: "OPEN-PROM reads a workbook SteelFinalEnergy.xlsx with other sheet and carrier names; see feedback_links in open-prom.yaml"
+    requested_changes: "OPEN-PROM asks for the IAMC column Variable (now Name), '|' without spaces, and zero rows kept; itom-postprocessing drops all-zero rows by default (iamc.drop_all_zero_rows: true in config_steel.yaml)"

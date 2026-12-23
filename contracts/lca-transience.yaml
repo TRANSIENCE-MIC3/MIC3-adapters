@@ -66,10 +66,3 @@ files_in_repo:
   - {path: configuration_file/config_open_prom.yaml, in_repo: true}
 
 outputs: []   # end of the baseline chain
-
-open_questions:
-  - "Which premise version will the LCA environment use, so that it includes the OPEN-PROM mapping?"
-  - "Does the LCA repository switch from its external-scenario package (scenario_data_open_prom.csv, NDC-EI) to the premise mapping for the baseline (NPI)?"
-  - "Passenger-car variables: premise expects Cap|Transportation|Passenger Cars|<technology>, postprom writes Capacity|Passenger Cars|<technology>"
-  - "A non-interactive entry point (script or papermill call) for the notebooks"
-  - "Confirm the ITOM converter reads the itom-postprocessing IAMC workbook (default input is 'Copy of ITOM_Steel_Test-scenario_IAMC_v2.xlsx')"

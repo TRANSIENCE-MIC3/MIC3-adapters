@@ -11,4 +11,6 @@ model and dataset/run version; files are copied unchanged from the run outputs.
 Notes:
 - FORECAST-Sites configs go to `src/simulation_options.toml`; paths inside are relative to the FORECAST-Sites
   repository root. The production mandates are built before the run with `input/run_steel_config.py <toml> --mandates`
-  (FORECAST-Sites development version, not yet public). The input datasets are not public.
+  (FORECAST-Sites development version, never published). The input datasets are not public.
+- These v1.3 configs belong to the November 2026 base run. The pinned `transience` branch has a new dataset and
+  coupling scripts (`scripts/couple.py`) instead, and uses `scenario_ids` where these files have `id_scenario`.

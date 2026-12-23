@@ -56,7 +56,3 @@ outputs:
     units: t
     regions: "h12; EU-MFA uses region EUR"
     existing_code: "original_links/eu-mfa/remindmfa_to_eumfa.R (MIC3-adapters) converts these into EU-MFA Import/ExportNewGoods/Products.csv"
-
-open_questions:
-  - "Single-run command and config for the MIC3 baseline (rather than run_transience_all.py)"
-  - "Can the madrat parameter archive be shared for the platform image, or must REMIND-MFA run at PIK?"
